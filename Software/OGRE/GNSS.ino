@@ -114,13 +114,13 @@ void configureGNSS() {
   //////////////////////////////////////////
   gnss.setI2COutput(COM_TYPE_UBX);                 // Set the I2C port to output UBX only (no NMEA)
   gnss.saveConfigSelective(VAL_CFG_SUBSEC_IOPORT); // Save communications port settings to flash
-  gnss.setNavigationFrequency(1);                  // Produce one navigation solution per second
-  gnss.setAutoRXMRAWXrate(measurementRate, false); // Enable automatic RXM RAWX (RAW) messages 
+  setLoggingRate();                                // one measurement every MEASURE_RATE s, on whole multiples
+  gnss.setAutoRXMRAWXrate(measurementRate / epochSec, false); // 1 when aligned: RAWX at every measurement
   gnss.logRXMRAWX();                               // Enable RXM RAWX (RAW) data logging
 
   if (logNav == 1) {
-    gnss.setAutoRXMSFRBXrate(measurementRate, false);  // Enable automatic RXM SFRBX (NAV) messages
-    gnss.logRXMSFRBX();                                // Enable RXM SFRBX (NAV) data logging
+    gnss.setAutoRXMSFRBXrate(1, false);            // all navigation subframes
+    gnss.logRXMSFRBX();                            // Enable RXM SFRBX (NAV) data logging
   }
 
   gnss.setAutoPVTrate(true);
@@ -226,8 +226,6 @@ void closeGNSS() {
       if (terminalLogging) {
         for (int j = 0; j < bytesToWrite; j++) {
             Serial.write(myBuffer[j]);  // Print raw UBX bytes to terminal
-//            Serial.write(myBuffer, bytesToWrite);  // Writes the whole chunk at once
-
         }
       }
       
@@ -247,9 +245,25 @@ void closeGNSS() {
     }
 }
 
+void setLoggingRate() {
+  // One measurement (and one navigation solution) every MEASURE_RATE s, aligned to GPS time, so RAWX
+  // epochs fall on whole multiples (0, 5, 10 ... s). If the receiver rejects this, fall back to 1 Hz
+  // with message-rate dividers (the previous method: correct intervals, arbitrary offset).
+  bool ok = gnss.setVal8(UBLOX_CFG_RATE_TIMEREF, 1)         // 1 = align measurements to GPS time
+         && gnss.setMeasurementRate(measurementRate * 1000) // nominal time between measurements (ms)
+         && gnss.setVal16(UBLOX_CFG_RATE_NAV, 1);           // one navigation solution per measurement
+  if (ok) {
+    epochSec = measurementRate;
+  } else {
+    DEBUG_PRINTLN("Warning: aligned measurement rate rejected; using 1 Hz with dividers.");
+    logDebug("RATE_ALIGN");
+    gnss.setNavigationFrequency(1);
+    epochSec = 1;
+  }
+}
 
-// Runs once per boot, after gnss.begin(). Decides whether OGRE turns L5 on.
 void identifyGNSS() {
+  // Runs once per boot, after gnss.begin(). Decides whether OGRE turns L5 on.
   static bool done = false;
   if (done) return;
   done = true;

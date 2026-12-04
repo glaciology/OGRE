@@ -126,6 +126,7 @@ bool measureBattery         = false;          // If TRUE, uses battery circuit t
 bool terminalLogging        = false;          // If TRUE, log raw ubx to terminal
 char stationName[5]         = "0000";         // Station name, 4 digits
 int  measurementRate        = 5;              // Produce a measurement every X seconds
+uint16_t epochSec           = 1;              // seconds between receiver measurements (set by setLoggingRate)
 
 // BATTERY PARAMETERS
 float gain                   = 17.2;          // Gain/offset for 68k/10k voltage divider battery voltage measure
