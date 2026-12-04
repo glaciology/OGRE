@@ -379,6 +379,8 @@ void syncRtc() {
   online.rtcSync = false;
 
   DEBUG_PRINTLN("Info: Attempting to synchronize RTC with GNSS...");
+  // if logging rate is > 1, temporarily set to 1 Hz for faster syncing.
+  if (epochSec > 1) gnss.setMeasurementRate(1000);  // 1 Hz during the sync: a PVT every second
 
   // Attempt to acquire a valid GNSS position fix for up to 3 minutes
   while (!online.rtcSync && millis() - loopStartTime < 3 * 60UL * 1000UL) {
@@ -411,7 +413,7 @@ void syncRtc() {
         rtcDrift = gnssEpoch - rtcEpoch;                // Calculate RTC drift (debug)
         online.rtcSync = true;                          // Set flag, end SYNC
         gnss.setAutoPVTrate(0);                         // Turn off PVT rate
-
+        if (epochSec > 1) setLoggingRate();             // back to the aligned logging rate
         digitalWrite(LED_LOG, LOW);                     // guarantee sync-blink LED ends off
 
         DEBUG_PRINT("Info: RTC drift: "); DEBUG_PRINTLN(rtcDrift);

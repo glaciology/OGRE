@@ -1,7 +1,7 @@
 /*
    OGRE: Open GNSS Research Equipment (On-ice GNSS Research Experimental Network for Greenland)
    Derek Pickell 06 Feb 2026
-   V3.2.1
+   V3.2.2
 
    Hardware:
    - OGRE PCB w/ Sparkfun Artemis + ZED-F9P/T (Note: using -F9T, adjust L5 settings).
@@ -34,7 +34,7 @@
 */
 
 #define HARDWARE_VERSION 2  // 1 = OGREv1 3/22 || 2 = OGREv2 2/26
-#define SOFTWARE_VERSION "V3.2.1"
+#define SOFTWARE_VERSION "V3.2.2"
 #define EPOCH_FILE 20
 #define STAT_REGISTER_ADDRESS 0x4FFFF000
 #define UNIQUE_ID_ADDRESS     0x40020004
@@ -126,6 +126,7 @@ bool measureBattery         = false;          // If TRUE, uses battery circuit t
 bool terminalLogging        = false;          // If TRUE, log raw ubx to terminal
 char stationName[5]         = "0000";         // Station name, 4 digits
 int  measurementRate        = 5;              // Produce a measurement every X seconds
+uint16_t epochSec           = 1;              // seconds between receiver measurements (set by setLoggingRate)
 
 // BATTERY PARAMETERS
 float gain                   = 17.2;          // Gain/offset for 68k/10k voltage divider battery voltage measure
